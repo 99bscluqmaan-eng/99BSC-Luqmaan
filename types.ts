@@ -29,7 +29,7 @@ export interface User {
   name: string;
   role: UserRole;
   status: UserStatus;
-  password?: string; // Stored locally for simulation
+  password?: string;
   joinedAt: string;
 }
 
@@ -46,4 +46,51 @@ export interface Notification {
   type: NotificationType;
   title: string;
   message: string;
+}
+
+// ─── Multi-Agent System Types ─────────────────────────────────────────────────
+
+export type AgentTier = 1 | 2 | 3 | 4 | 5 | 6;
+export type AgentStatus = 'idle' | 'pending' | 'running' | 'complete' | 'error';
+
+export interface AgentDefinition {
+  id: string;
+  name: string;
+  role: string;
+  tier: AgentTier;
+  icon: string;
+  color: string;
+  systemInstruction: string;
+  outputKey: string; // key used when passing output to next tier agents
+}
+
+export interface AgentResult {
+  agentId: string;
+  agentName: string;
+  tier: AgentTier;
+  status: AgentStatus;
+  output: string;
+  startedAt?: Date;
+  completedAt?: Date;
+  error?: string;
+}
+
+export interface MultiAgentSession {
+  id: string;
+  status: 'idle' | 'running' | 'complete' | 'error';
+  input: string;
+  attachment?: { type: 'image' | 'text'; content: string; mimeType: string; fileName?: string };
+  results: Record<string, AgentResult>;
+  currentTier: AgentTier | null;
+  startedAt?: Date;
+  completedAt?: Date;
+  finalVerdict?: string;
+  knowledgeScripts: Record<string, string>; // agentId -> custom script injected as knowledge
+}
+
+export interface AgentKnowledge {
+  agentId: string;
+  script: string; // user-provided script/knowledge for this agent
+  uploadedAt: Date;
+  fileName?: string;
 }

@@ -8,10 +8,11 @@ import { AuthForm } from './components/AuthForm';
 import { MarketWidget } from './components/MarketWidget';
 import { NotificationContainer } from './components/Notification';
 import { AdminDashboard } from './components/AdminDashboard';
+import { MultiAgentPanel } from './components/MultiAgentPanel';
 
 const App = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'chat' | 'admin'>('chat');
+  const [view, setView] = useState<'chat' | 'admin' | 'agents'>('chat');
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -89,8 +90,8 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
     setUser(null);
     setView('chat');
     localStorage.removeItem('apex_session');
-    geminiService.startNewSession(); // Reset Gemini context
-    setNotifications([]); // Clear notifications
+    geminiService.startNewSession();
+    setNotifications([]);
   };
 
   // Auto-scroll to bottom
@@ -262,10 +263,26 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
             </div>
           </div>
           
+          {/* Multi-Agent button — available to all users */}
+          <div className="mb-6">
+            <div className="text-xs font-mono text-gray-500 mb-2 uppercase tracking-widest">Intelligence</div>
+            <button
+              onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
+              className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                view === 'agents'
+                  ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
+                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
+              }`}
+            >
+              <span className="text-base leading-none">🤖</span>
+              {view === 'agents' ? 'Exit Agent System' : '60-Agent Analysis'}
+            </button>
+          </div>
+
           {user.role === 'admin' && (
             <div className="mb-6">
               <div className="text-xs font-mono text-gray-500 mb-2 uppercase tracking-widest">Administration</div>
-              <button 
+              <button
                 onClick={() => setView(view === 'admin' ? 'chat' : 'admin')}
                 className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${view === 'admin' ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
               >
@@ -276,21 +293,28 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
           )}
 
           <div className="text-xs font-mono text-gray-500 mb-4 uppercase tracking-widest">System Status</div>
-          <div className="space-y-3">
-             <div className="flex items-center justify-between text-sm bg-gray-900/50 p-2 rounded border border-gray-800">
-                <span className="flex items-center gap-2 text-emerald-400">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                  Gemini 3 Pro
-                </span>
-                <span className="text-xs text-gray-500 font-mono">ONLINE</span>
-             </div>
-             <div className="flex items-center justify-between text-sm bg-gray-900/50 p-2 rounded border border-gray-800">
-                <span className="flex items-center gap-2 text-trade-accent">
-                  <div className="w-2 h-2 rounded-full bg-trade-accent animate-pulse"></div>
-                  Thinking Mode
-                </span>
-                <span className="text-xs text-gray-500 font-mono">ACTIVE</span>
-             </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm bg-gray-900/50 p-2 rounded border border-gray-800">
+              <span className="flex items-center gap-2 text-emerald-400">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                Gemini API
+              </span>
+              <span className="text-xs text-gray-500 font-mono">ONLINE</span>
+            </div>
+            <div className="flex items-center justify-between text-sm bg-gray-900/50 p-2 rounded border border-gray-800">
+              <span className="flex items-center gap-2 text-trade-accent">
+                <div className="w-2 h-2 rounded-full bg-trade-accent animate-pulse"></div>
+                60-Agent System
+              </span>
+              <span className="text-xs text-gray-500 font-mono">READY</span>
+            </div>
+            <div className="flex items-center justify-between text-sm bg-gray-900/50 p-2 rounded border border-gray-800">
+              <span className="flex items-center gap-2 text-purple-400">
+                <div className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></div>
+                CRT Protocol
+              </span>
+              <span className="text-xs text-gray-500 font-mono">ACTIVE</span>
+            </div>
           </div>
         </div>
 
@@ -309,16 +333,26 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
         
         {/* Header Mobile */}
         <div className="md:hidden p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/80 backdrop-blur">
-           <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <IconChart className="text-trade-accent h-6 w-6" />
             <span className="font-bold">APEX.AI</span>
-           </div>
-           <button onClick={handleLogout} className="text-xs text-gray-400">Exit</button>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
+              className={`text-xs font-mono ${view === 'agents' ? 'text-trade-accent' : 'text-gray-400'}`}
+            >
+              🤖 Agents
+            </button>
+            <button onClick={handleLogout} className="text-xs text-gray-400">Exit</button>
+          </div>
         </div>
 
         {/* View Switcher */}
         {view === 'admin' ? (
           <AdminDashboard currentUser={user} onClose={() => setView('chat')} />
+        ) : view === 'agents' ? (
+          <MultiAgentPanel onNotification={addNotification} />
         ) : (
           <>
             {/* Live Market Widget (Tickers only) */}
