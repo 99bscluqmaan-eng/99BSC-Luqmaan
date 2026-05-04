@@ -98,12 +98,16 @@ export const AgentCard: React.FC<AgentCardProps> = ({
       >
         <span className="text-base leading-none">{agent.icon}</span>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-semibold text-gray-200 truncate">{agent.name}</span>
+            {agent.isMaster && (
+              <span className="text-[9px] text-yellow-400 font-mono bg-yellow-400/10 px-1 py-0.5 rounded border border-yellow-400/20">MASTER</span>
+            )}
+            {agent.useSearch && (
+              <span className="text-[9px] text-blue-400 font-mono bg-blue-400/10 px-1 py-0.5 rounded border border-blue-400/20">🔍 SEARCH</span>
+            )}
             {knowledge && (
-              <span className="text-[9px] text-trade-accent font-mono bg-trade-accent/10 px-1 py-0.5 rounded border border-trade-accent/20">
-                KB
-              </span>
+              <span className="text-[9px] text-trade-accent font-mono bg-trade-accent/10 px-1 py-0.5 rounded border border-trade-accent/20">KB</span>
             )}
           </div>
           <div className="text-[10px] text-gray-500 truncate">{agent.role}</div>

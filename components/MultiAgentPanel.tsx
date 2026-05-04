@@ -3,6 +3,7 @@ import { AgentResult, AgentStatus, MultiAgentSession, AgentKnowledge } from '../
 import { ALL_AGENTS, AGENTS_BY_TIER, TIER_NAMES, TIER_DESCRIPTIONS } from '../agents/agentDefinitions';
 import { multiAgentOrchestrator, agentKnowledgeStore } from '../services/multiAgentService';
 import { AgentCard } from './AgentCard';
+import { VideoKnowledgeIngestor } from './VideoKnowledgeIngestor';
 import { IconSend, IconUpload, IconX, IconCpu } from './Icons';
 import { Loader } from './Loader';
 
@@ -21,7 +22,7 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [knowledge, setKnowledge] = useState<Record<string, AgentKnowledge>>({});
   const [activeTierView, setActiveTierView] = useState<number>(1);
-  const [selectedView, setSelectedView] = useState<'grid' | 'verdict'>('grid');
+  const [selectedView, setSelectedView] = useState<'grid' | 'verdict' | 'knowledge'>('grid');
   const [completedCount, setCompletedCount] = useState(0);
   const [currentTier, setCurrentTier] = useState<number | null>(null);
 
@@ -242,21 +243,23 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
           })}
 
           {/* View toggle */}
-          <div className="ml-auto flex-shrink-0 flex gap-1 border border-gray-800 rounded overflow-hidden">
+          <div className="ml-auto flex-shrink-0 flex gap-px border border-gray-800 rounded overflow-hidden">
             <button
               onClick={() => setSelectedView('grid')}
-              className={`px-3 py-1.5 text-xs font-mono transition-colors ${
-                selectedView === 'grid' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'
-              }`}
+              className={`px-2.5 py-1.5 text-xs font-mono transition-colors ${selectedView === 'grid' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'}`}
             >
               AGENTS
             </button>
             <button
+              onClick={() => setSelectedView('knowledge')}
+              className={`px-2.5 py-1.5 text-xs font-mono transition-colors ${selectedView === 'knowledge' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'}`}
+            >
+              🎬 KB
+            </button>
+            <button
               onClick={() => setSelectedView('verdict')}
-              className={`px-3 py-1.5 text-xs font-mono transition-colors ${
-                selectedView === 'verdict' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'
-              }`}
               disabled={!session?.finalVerdict}
+              className={`px-2.5 py-1.5 text-xs font-mono transition-colors disabled:opacity-40 ${selectedView === 'verdict' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'}`}
             >
               VERDICT
             </button>
@@ -266,7 +269,26 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
 
       {/* Main content */}
       <div className="flex-1 overflow-hidden flex flex-col">
-        {selectedView === 'verdict' ? (
+        {selectedView === 'knowledge' ? (
+          /* ── KNOWLEDGE BASE VIEW ── */
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="max-w-2xl mx-auto">
+              <VideoKnowledgeIngestor onNotification={onNotification} />
+
+              <div className="mt-6 border-t border-gray-800 pt-4">
+                <div className="text-xs font-bold text-gray-400 font-mono uppercase tracking-wider mb-1">
+                  How It Works
+                </div>
+                <div className="space-y-2 text-xs text-gray-500 leading-relaxed">
+                  <p>• Upload a <span className="text-gray-300">video transcript, trading script, or PDF text</span> — the APEX Master extracts all concepts.</p>
+                  <p>• Knowledge is automatically distributed to the <span className="text-gray-300">most relevant agents</span> based on topic (CRT → CRT agents, psychology → psych agents, etc.).</p>
+                  <p>• Each script becomes <span className="text-gray-300">permanent knowledge</span> — agents reference it on every future analysis.</p>
+                  <p>• You can also add <span className="text-gray-300">per-agent custom scripts</span> by clicking any agent card and expanding the Knowledge section.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : selectedView === 'verdict' ? (
           /* ── VERDICT VIEW ── */
           <div className="flex-1 overflow-y-auto p-6" ref={verdictRef}>
             {session?.finalVerdict ? (

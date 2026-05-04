@@ -53,6 +53,8 @@ export interface Notification {
 export type AgentTier = 1 | 2 | 3 | 4 | 5 | 6;
 export type AgentStatus = 'idle' | 'pending' | 'running' | 'complete' | 'error';
 
+export type AgentModelTier = 'flash' | 'standard' | 'master';
+
 export interface AgentDefinition {
   id: string;
   name: string;
@@ -61,7 +63,10 @@ export interface AgentDefinition {
   icon: string;
   color: string;
   systemInstruction: string;
-  outputKey: string; // key used when passing output to next tier agents
+  outputKey: string;
+  useSearch?: boolean;      // enables Google Search grounding
+  modelTier?: AgentModelTier; // 'flash' (fast), 'standard', 'master' (most capable)
+  isMaster?: boolean;       // visual badge — this agent has encyclopaedic knowledge
 }
 
 export interface AgentResult {
@@ -90,7 +95,16 @@ export interface MultiAgentSession {
 
 export interface AgentKnowledge {
   agentId: string;
-  script: string; // user-provided script/knowledge for this agent
+  script: string;
   uploadedAt: Date;
   fileName?: string;
+}
+
+export interface VideoKnowledge {
+  id: string;
+  fileName: string;
+  rawTranscript: string;
+  extractedKnowledge: string;
+  applicableAgents: string[];
+  uploadedAt: Date;
 }
