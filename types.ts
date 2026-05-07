@@ -108,3 +108,23 @@ export interface VideoKnowledge {
   applicableAgents: string[];
   uploadedAt: Date;
 }
+
+export interface PriceAlert {
+  id: string;
+  symbol: string;
+  targetPrice: number;
+  label: string;
+  condition: 'above' | 'below';
+  autoLaunchAgents: boolean;
+  triggered: boolean;
+  createdAt: Date;
+  triggeredAt?: Date;
+}
+
+export interface LivePrice {
+  symbol: string;
+  price: number;
+  change24h?: number;
+  source: 'binance' | 'forex' | 'gold' | 'manual';
+  updatedAt: Date;
+}

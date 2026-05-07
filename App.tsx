@@ -9,10 +9,13 @@ import { MarketWidget } from './components/MarketWidget';
 import { NotificationContainer } from './components/Notification';
 import { AdminDashboard } from './components/AdminDashboard';
 import { MultiAgentPanel } from './components/MultiAgentPanel';
+import { PriceAlertPanel } from './components/PriceAlertPanel';
+import { priceAlertService } from './services/priceAlertService';
 
 const App = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'chat' | 'admin' | 'agents'>('chat');
+  const [view, setView] = useState<'chat' | 'admin' | 'agents' | 'alerts'>('chat');
+  const [alertCount, setAlertCount] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -41,6 +44,22 @@ const App = () => {
   const dismissNotification = useCallback((id: string) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
+
+  // Track triggered alert count for sidebar badge
+  useEffect(() => {
+    const refresh = () => {
+      const triggered = priceAlertService.getAlerts().filter(a => a.triggered).length;
+      setAlertCount(triggered);
+    };
+    refresh();
+    const id = setInterval(refresh, 3000);
+    return () => clearInterval(id);
+  }, []);
+
+  const handleAlertAutoLaunch = useCallback((symbol: string, alertLabel: string, price: number) => {
+    setView('agents');
+    addNotification('info', '🤖 Agent Pipeline Auto-Launched', `${alertLabel} alert on ${symbol} triggered 60-agent analysis at ${price}`);
+  }, [addNotification]);
 
   // Check for existing session
   useEffect(() => {
@@ -263,20 +282,38 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
             </div>
           </div>
           
-          {/* Multi-Agent button — available to all users */}
+          {/* Intelligence & Alerts — available to all users */}
           <div className="mb-6">
             <div className="text-xs font-mono text-gray-500 mb-2 uppercase tracking-widest">Intelligence</div>
-            <button
-              onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
-              className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
-                view === 'agents'
-                  ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
-              }`}
-            >
-              <span className="text-base leading-none">🤖</span>
-              {view === 'agents' ? 'Exit Agent System' : '60-Agent Analysis'}
-            </button>
+            <div className="space-y-1">
+              <button
+                onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
+                className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                  view === 'agents'
+                    ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                }`}
+              >
+                <span className="text-base leading-none">🤖</span>
+                {view === 'agents' ? 'Exit Agent System' : '60-Agent Analysis'}
+              </button>
+              <button
+                onClick={() => setView(view === 'alerts' ? 'chat' : 'alerts')}
+                className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                  view === 'alerts'
+                    ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                }`}
+              >
+                <span className="text-base leading-none">🔔</span>
+                <span className="flex-1">{view === 'alerts' ? 'Exit Alerts' : 'Price Alerts'}</span>
+                {alertCount > 0 && (
+                  <span className="text-[10px] bg-yellow-500 text-black font-bold px-1.5 py-0.5 rounded-full">
+                    {alertCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
           {user.role === 'admin' && (
@@ -342,7 +379,18 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
               onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
               className={`text-xs font-mono ${view === 'agents' ? 'text-trade-accent' : 'text-gray-400'}`}
             >
-              🤖 Agents
+              🤖
+            </button>
+            <button
+              onClick={() => setView(view === 'alerts' ? 'chat' : 'alerts')}
+              className={`text-xs font-mono relative ${view === 'alerts' ? 'text-yellow-400' : 'text-gray-400'}`}
+            >
+              🔔
+              {alertCount > 0 && (
+                <span className="absolute -top-1 -right-1 text-[8px] bg-yellow-500 text-black font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center">
+                  {alertCount}
+                </span>
+              )}
             </button>
             <button onClick={handleLogout} className="text-xs text-gray-400">Exit</button>
           </div>
@@ -353,6 +401,8 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
           <AdminDashboard currentUser={user} onClose={() => setView('chat')} />
         ) : view === 'agents' ? (
           <MultiAgentPanel onNotification={addNotification} />
+        ) : view === 'alerts' ? (
+          <PriceAlertPanel onNotification={addNotification} onAutoLaunchAgents={handleAlertAutoLaunch} />
         ) : (
           <>
             {/* Live Market Widget (Tickers only) */}
