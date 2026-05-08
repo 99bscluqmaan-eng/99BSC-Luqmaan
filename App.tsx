@@ -10,11 +10,12 @@ import { NotificationContainer } from './components/Notification';
 import { AdminDashboard } from './components/AdminDashboard';
 import { MultiAgentPanel } from './components/MultiAgentPanel';
 import { PriceAlertPanel } from './components/PriceAlertPanel';
+import { ChartView } from './components/ChartView';
 import { priceAlertService } from './services/priceAlertService';
 
 const App = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'chat' | 'admin' | 'agents' | 'alerts'>('chat');
+  const [view, setView] = useState<'chat' | 'admin' | 'agents' | 'alerts' | 'chart'>('chat');
   const [alertCount, setAlertCount] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -59,6 +60,14 @@ const App = () => {
   const handleAlertAutoLaunch = useCallback((symbol: string, alertLabel: string, price: number) => {
     setView('agents');
     addNotification('info', '🤖 Agent Pipeline Auto-Launched', `${alertLabel} alert on ${symbol} triggered 60-agent analysis at ${price}`);
+  }, [addNotification]);
+
+  // Chart → Agents: switch to agents view with pre-filled context
+  const handleChartSendToAgents = useCallback((_symbol: string, context: string) => {
+    setView('agents');
+    addNotification('info', '📊 Chart Levels Sent to Agents', 'Switching to 60-agent analysis with your CRT levels pre-loaded.');
+    // Store context so MultiAgentPanel can pick it up
+    sessionStorage.setItem('apex_chart_context', context);
   }, [addNotification]);
 
   // Check for existing session
@@ -287,6 +296,17 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
             <div className="text-xs font-mono text-gray-500 mb-2 uppercase tracking-widest">Intelligence</div>
             <div className="space-y-1">
               <button
+                onClick={() => setView(view === 'chart' ? 'chat' : 'chart')}
+                className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                  view === 'chart'
+                    ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                }`}
+              >
+                <span className="text-base leading-none">📊</span>
+                {view === 'chart' ? 'Exit Chart' : 'Chart + CRT Levels'}
+              </button>
+              <button
                 onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
                 className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
                   view === 'agents'
@@ -376,6 +396,12 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
           </div>
           <div className="flex items-center gap-3">
             <button
+              onClick={() => setView(view === 'chart' ? 'chat' : 'chart')}
+              className={`text-xs font-mono ${view === 'chart' ? 'text-trade-accent' : 'text-gray-400'}`}
+            >
+              📊
+            </button>
+            <button
               onClick={() => setView(view === 'agents' ? 'chat' : 'agents')}
               className={`text-xs font-mono ${view === 'agents' ? 'text-trade-accent' : 'text-gray-400'}`}
             >
@@ -403,6 +429,12 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
           <MultiAgentPanel onNotification={addNotification} />
         ) : view === 'alerts' ? (
           <PriceAlertPanel onNotification={addNotification} onAutoLaunchAgents={handleAlertAutoLaunch} />
+        ) : view === 'chart' ? (
+          <ChartView
+            initialSymbol={currentSymbol.includes('USDT') ? currentSymbol : 'XAUUSD'}
+            onNotification={addNotification}
+            onSendToAgents={handleChartSendToAgents}
+          />
         ) : (
           <>
             {/* Live Market Widget (Tickers only) */}
