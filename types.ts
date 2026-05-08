@@ -50,7 +50,7 @@ export interface Notification {
 
 // ─── Multi-Agent System Types ─────────────────────────────────────────────────
 
-export type AgentTier = 1 | 2 | 3 | 4 | 5 | 6;
+export type AgentTier = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type AgentStatus = 'idle' | 'pending' | 'running' | 'complete' | 'error';
 
 export type AgentModelTier = 'flash' | 'standard' | 'master';

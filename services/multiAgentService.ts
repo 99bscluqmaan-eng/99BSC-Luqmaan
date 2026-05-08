@@ -23,9 +23,24 @@ function modelForAgent(agent: AgentDefinition): string {
   return MODEL_FLASH;
 }
 
+// ─── CRT Law — injected into every agent ─────────────────────────────────────
+const CRT_LAW_PREAMBLE = `[APEX CANDLE TRADING LAW — BINDING ON ALL AGENTS]
+You operate exclusively under Candle Range Theory (CRT). You are a CANDLE TRADER.
+ABSOLUTE PROHIBITIONS — outputs that violate these are invalid:
+❌ NO traditional chart patterns (no "head and shoulders", "double top", "triangle", "flag", "wedge")
+❌ NO lagging indicators (no RSI, MACD, Bollinger Bands, Moving Averages, Stochastic, etc.)
+❌ NO vague directional statements without CRT context
+❌ NO trade setups that lack an identified C1 (range candle), C2 (manipulation/sweep), or C3 (expansion)
+EVERY ANALYSIS MUST:
+✅ Reference the CRT cycle stage: are we in C1 / C2 / C3 or between cycles?
+✅ Name the specific candle or candle sequence forming the setup
+✅ Identify which LIQUIDITY was swept (BSL/SSL/PDH/PDL/EQH/EQL) or is being targeted
+✅ If no valid CRT setup exists → state NO_SETUP and describe what would form one
+`;
+
 // ─── Knowledge injection ──────────────────────────────────────────────────────
 function buildSystemInstruction(agent: AgentDefinition, customKnowledge: string | null, videoKnowledge: string): string {
-  const parts: string[] = [agent.systemInstruction];
+  const parts: string[] = [CRT_LAW_PREAMBLE, agent.systemInstruction];
 
   if (CRT_KNOWLEDGE_AGENT_IDS.has(agent.id)) {
     parts.push('\n\n[CRT MASTER KNOWLEDGE — YOUR FOUNDATION]\n' + CRT_MASTER_KNOWLEDGE);
@@ -266,7 +281,7 @@ export class MultiAgentOrchestrator {
       onProgress(agent.id, 'pending');
     }
 
-    for (const tier of [1, 2, 3, 4, 5, 6] as AgentTier[]) {
+    for (const tier of [1, 2, 3, 4, 5, 6, 7] as AgentTier[]) {
       if (this.abortRequested) break;
 
       session.currentTier = tier;
@@ -274,6 +289,33 @@ export class MultiAgentOrchestrator {
       if (tierAgents.length === 0) continue;
 
       const tierContext = buildTierContext(tier, session.results);
+
+      // Tier 7 (Professional Debate) runs SEQUENTIALLY — each agent reads the prior debate
+      if (tier === 7) {
+        let debateTranscript = '';
+        for (const agent of tierAgents) {
+          if (this.abortRequested) break;
+          session.results[agent.id] = { ...session.results[agent.id], status: 'running', startedAt: new Date() };
+          onProgress(agent.id, 'running');
+          try {
+            const debateInput = debateTranscript
+              ? `${userInput}\n\n[PROFESSIONAL DESK DEBATE — IN PROGRESS]\n${debateTranscript}\n[YOUR TURN — respond as ${agent.name}]`
+              : userInput;
+            const output = await runSingleAgent(
+              agent, debateInput, attachment, tierContext,
+              knowledgeScripts[agent.id] || null, videoKnowledge,
+            );
+            debateTranscript += `\n\n[${agent.name.toUpperCase()}]\n${output}`;
+            session.results[agent.id] = { ...session.results[agent.id], status: 'complete', output, completedAt: new Date() };
+            onProgress(agent.id, 'complete', output);
+          } catch (err) {
+            const error = err instanceof Error ? err.message : 'Unknown error';
+            session.results[agent.id] = { ...session.results[agent.id], status: 'error', error, completedAt: new Date() };
+            onProgress(agent.id, 'error', undefined, error);
+          }
+        }
+        continue;
+      }
 
       const tasks = tierAgents.map(agent => async () => {
         if (this.abortRequested) return;
@@ -302,8 +344,14 @@ export class MultiAgentOrchestrator {
     session.completedAt = new Date();
     session.currentTier = null;
 
-    const verdict = session.results['apex_verdict'];
-    if (verdict?.status === 'complete') session.finalVerdict = verdict.output;
+    // Use Chairman verdict as the final word if available, otherwise apex_verdict
+    const chairman = session.results['debate_chairman'];
+    const apexVerdict = session.results['apex_verdict'];
+    if (chairman?.status === 'complete') {
+      session.finalVerdict = chairman.output;
+    } else if (apexVerdict?.status === 'complete') {
+      session.finalVerdict = apexVerdict.output;
+    }
 
     this.activeSession = session;
     return session;

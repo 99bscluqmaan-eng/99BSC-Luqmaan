@@ -11,7 +11,23 @@ interface MultiAgentPanelProps {
   onNotification: (type: 'info' | 'success' | 'warning' | 'error', title: string, message: string) => void;
 }
 
-const TIERS = [1, 2, 3, 4, 5, 6] as const;
+const TIERS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+const DEBATE_AGENT_COLORS: Record<string, string> = {
+  debate_bull:     'border-emerald-500/40 bg-emerald-500/5',
+  debate_bear:     'border-red-500/40 bg-red-500/5',
+  debate_crt:      'border-cyan-500/40 bg-cyan-500/5',
+  debate_risk:     'border-orange-500/40 bg-orange-500/5',
+  debate_chairman: 'border-trade-accent/60 bg-trade-accent/10',
+};
+
+const DEBATE_NAME_COLORS: Record<string, string> = {
+  debate_bull:     'text-emerald-400',
+  debate_bear:     'text-red-400',
+  debate_crt:      'text-cyan-400',
+  debate_risk:     'text-orange-400',
+  debate_chairman: 'text-trade-accent',
+};
 
 export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification }) => {
   const [session, setSession] = useState<MultiAgentSession | null>(null);
@@ -22,7 +38,7 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [knowledge, setKnowledge] = useState<Record<string, AgentKnowledge>>({});
   const [activeTierView, setActiveTierView] = useState<number>(1);
-  const [selectedView, setSelectedView] = useState<'grid' | 'verdict' | 'knowledge'>('grid');
+  const [selectedView, setSelectedView] = useState<'grid' | 'verdict' | 'knowledge' | 'debate'>('grid');
   const [completedCount, setCompletedCount] = useState(0);
   const [currentTier, setCurrentTier] = useState<number | null>(null);
 
@@ -124,6 +140,10 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
             if (agent) {
               setCurrentTier(agent.tier);
               setActiveTierView(agent.tier);
+              // Auto-switch to debate view when tier 7 starts
+              if (agent.tier === 7) {
+                setSelectedView('debate');
+              }
             }
           }
         }
@@ -132,10 +152,10 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
       setSession(finalSession);
       setIsRunning(false);
       setCurrentTier(null);
-      onNotification('success', 'Analysis Complete', '60 agents have completed their analysis. Verdict ready.');
+      onNotification('success', 'Analysis Complete', '65 agents complete. Professional debate + Chairman verdict ready.');
 
-      // Auto-switch to verdict
-      setTimeout(() => setSelectedView('verdict'), 500);
+      // Auto-switch to debate board
+      setTimeout(() => setSelectedView('debate'), 500);
     } catch (err) {
       setIsRunning(false);
       setCurrentTier(null);
@@ -175,10 +195,10 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <IconCpu className="text-trade-accent w-5 h-5" />
-              APEX 60-AGENT INTELLIGENCE SYSTEM
+              APEX 65-AGENT INTELLIGENCE SYSTEM
             </h2>
             <p className="text-xs text-gray-500 font-mono mt-0.5">
-              6 tiers · 60 specialist agents · parallel pipeline execution
+              7 tiers · 65 specialist agents · professional debate board · CRT-only analysis
             </p>
           </div>
 
@@ -257,6 +277,13 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
               🎬 KB
             </button>
             <button
+              onClick={() => setSelectedView('debate')}
+              disabled={!agentResults['debate_bull']?.output && !isRunning}
+              className={`px-2.5 py-1.5 text-xs font-mono transition-colors disabled:opacity-40 ${selectedView === 'debate' ? 'bg-purple-500/20 text-purple-400' : 'text-gray-500 hover:text-gray-300'}`}
+            >
+              💬 DEBATE
+            </button>
+            <button
               onClick={() => setSelectedView('verdict')}
               disabled={!session?.finalVerdict}
               className={`px-2.5 py-1.5 text-xs font-mono transition-colors disabled:opacity-40 ${selectedView === 'verdict' ? 'bg-trade-accent/20 text-trade-accent' : 'text-gray-500 hover:text-gray-300'}`}
@@ -298,9 +325,9 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
                     <span className="text-lg">👁️</span>
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">APEX MASTER VERDICT</div>
+                    <div className="text-sm font-bold text-white">APEX CHAIRMAN VERDICT</div>
                     <div className="text-xs text-gray-500 font-mono">
-                      60 agents · {session.completedAt ? new Date(session.completedAt).toLocaleTimeString() : ''}
+                      65 agents · {session.completedAt ? new Date(session.completedAt).toLocaleTimeString() : ''}
                     </div>
                   </div>
                 </div>
@@ -356,6 +383,72 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
               </div>
             )}
           </div>
+        ) : selectedView === 'debate' ? (
+          /* ── PROFESSIONAL DEBATE VIEW ── */
+          <div className="flex-1 overflow-y-auto p-4 md:p-6">
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="text-center mb-6">
+                <div className="text-xs font-mono text-gray-500 uppercase tracking-widest mb-1">Tier 7 — Professional Debate Board</div>
+                <div className="text-xs text-gray-600">Each specialist argues their case. The Chairman delivers one binding decision.</div>
+              </div>
+
+              {(['debate_bull', 'debate_bear', 'debate_crt', 'debate_risk', 'debate_chairman'] as const).map((id) => {
+                const agent = ALL_AGENTS.find(a => a.id === id);
+                const result = agentResults[id];
+                if (!agent) return null;
+
+                const isChairman = id === 'debate_chairman';
+                const colorClass = DEBATE_AGENT_COLORS[id] || 'border-gray-700 bg-gray-900/40';
+                const nameColor = DEBATE_NAME_COLORS[id] || 'text-gray-300';
+
+                return (
+                  <div key={id} className={`border rounded-xl p-4 shadow-lg ${colorClass} ${isChairman ? 'shadow-trade-accent/10' : ''}`}>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className={`text-2xl ${result?.status === 'running' ? 'animate-pulse' : ''}`}>{agent.icon}</div>
+                      <div>
+                        <div className={`text-sm font-bold ${nameColor}`}>{agent.name}</div>
+                        <div className="text-[10px] text-gray-500 font-mono">{agent.role}</div>
+                      </div>
+                      {result?.status === 'running' && (
+                        <div className="ml-auto flex items-center gap-1.5 text-xs text-yellow-400 font-mono animate-pulse">
+                          <div className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-ping" />
+                          SPEAKING...
+                        </div>
+                      )}
+                      {result?.status === 'complete' && (
+                        <div className="ml-auto text-[10px] text-emerald-400 font-mono">✓ DONE</div>
+                      )}
+                      {result?.status === 'pending' && (
+                        <div className="ml-auto text-[10px] text-gray-600 font-mono">WAITING</div>
+                      )}
+                    </div>
+
+                    {result?.output ? (
+                      <div className={`text-sm leading-relaxed whitespace-pre-wrap ${isChairman ? 'text-gray-100 font-medium' : 'text-gray-300'}`}>
+                        {result.output}
+                      </div>
+                    ) : result?.status === 'running' ? (
+                      <div className="space-y-2">
+                        <div className="h-3 bg-gray-700/50 rounded animate-pulse w-3/4" />
+                        <div className="h-3 bg-gray-700/50 rounded animate-pulse w-full" />
+                        <div className="h-3 bg-gray-700/50 rounded animate-pulse w-2/3" />
+                      </div>
+                    ) : (
+                      <div className="text-xs text-gray-600 italic">
+                        {isRunning ? 'Waiting for their turn in the debate...' : 'Run the pipeline to see the debate.'}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {!isRunning && !agentResults['debate_bull']?.output && (
+                <div className="text-center py-12 text-gray-600 text-sm">
+                  Launch the 65-agent pipeline to see the professional debate board.
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
           /* ── AGENTS GRID VIEW ── */
           <div className="flex-1 overflow-y-auto p-4">
@@ -407,7 +500,7 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
                 </button>
               </div>
               <div className="text-[10px] text-trade-accent mt-1 font-mono">
-                {previewImage ? 'Chart' : 'File'} attached — all 60 agents will analyze this
+                {previewImage ? 'Chart' : 'File'} attached — all 65 agents will analyze this
               </div>
             </div>
           )}
@@ -468,8 +561,8 @@ export const MultiAgentPanel: React.FC<MultiAgentPanelProps> = ({ onNotification
 
           <p className="text-center text-[10px] text-gray-600 mt-2 font-mono">
             {isRunning
-              ? `Tier ${currentTier ?? '?'} active · ${completedCount}/${totalAgents} agents complete`
-              : `60 specialist agents ready · Upload a chart or type a question to launch the full pipeline`}
+              ? `Tier ${currentTier ?? '?'} active · ${completedCount}/${totalAgents} agents complete${(currentTier ?? 0) === 7 ? ' · 💬 Professional Debate in progress' : ''}`
+              : `65 specialist agents ready · CRT-only analysis · Professional debate board · Upload chart or type a question`}
           </p>
         </div>
       </div>
