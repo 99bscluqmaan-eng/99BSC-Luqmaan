@@ -11,11 +11,12 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { MultiAgentPanel } from './components/MultiAgentPanel';
 import { PriceAlertPanel } from './components/PriceAlertPanel';
 import { ChartView } from './components/ChartView';
+import { AutoAnalysis } from './components/AutoAnalysis';
 import { priceAlertService } from './services/priceAlertService';
 
 const App = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'chat' | 'admin' | 'agents' | 'alerts' | 'chart'>('chat');
+  const [view, setView] = useState<'auto' | 'chat' | 'admin' | 'agents' | 'alerts' | 'chart'>('auto');
   const [alertCount, setAlertCount] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -116,7 +117,7 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
 
   const handleLogout = () => {
     setUser(null);
-    setView('chat');
+    setView('auto');
     localStorage.removeItem('apex_session');
     geminiService.startNewSession();
     setNotifications([]);
@@ -296,7 +297,18 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
             <div className="text-xs font-mono text-gray-500 mb-2 uppercase tracking-widest">Intelligence</div>
             <div className="space-y-1">
               <button
-                onClick={() => setView(view === 'chart' ? 'chat' : 'chart')}
+                onClick={() => setView('auto')}
+                className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                  view === 'auto'
+                    ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                }`}
+              >
+                <span className="text-base leading-none">🚀</span>
+                Auto Analysis
+              </button>
+              <button
+                onClick={() => setView(view === 'chart' ? 'auto' : 'chart')}
                 className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
                   view === 'chart'
                     ? 'bg-trade-accent/20 text-trade-accent border border-trade-accent/30'
@@ -423,8 +435,10 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
         </div>
 
         {/* View Switcher */}
-        {view === 'admin' ? (
-          <AdminDashboard currentUser={user} onClose={() => setView('chat')} />
+        {view === 'auto' ? (
+          <AutoAnalysis onNotification={addNotification} />
+        ) : view === 'admin' ? (
+          <AdminDashboard currentUser={user} onClose={() => setView('auto')} />
         ) : view === 'agents' ? (
           <MultiAgentPanel onNotification={addNotification} />
         ) : view === 'alerts' ? (
