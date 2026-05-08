@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { AgentResult, AgentStatus } from '../types';
+import { AgentResult, AgentStatus, TradeEntry } from '../types';
 import { ALL_AGENTS, AGENTS_BY_TIER, TIER_NAMES } from '../agents/agentDefinitions';
 import { multiAgentOrchestrator } from '../services/multiAgentService';
 import { priceAlertService } from '../services/priceAlertService';
@@ -119,9 +119,10 @@ function parseVerdict(output: string): { action: string; bias: string; entry: st
 // ─────────────────────────────────────────────────────────────────────────────
 interface Props {
   onNotification: (type: 'info' | 'success' | 'warning' | 'error', title: string, message: string) => void;
+  onLogTrade?: (prefill: Partial<TradeEntry>) => void;
 }
 
-export const AutoAnalysis: React.FC<Props> = ({ onNotification }) => {
+export const AutoAnalysis: React.FC<Props> = ({ onNotification, onLogTrade }) => {
   const [symbol, setSymbol]       = useState('XAUUSD');
   const [running, setRunning]     = useState(false);
   const [results, setResults]     = useState<Record<string, AgentResult>>({});
@@ -399,6 +400,26 @@ export const AutoAnalysis: React.FC<Props> = ({ onNotification }) => {
                 </div>
               )}
             </div>
+
+            {/* Log trade button */}
+            {onLogTrade && verdict.action !== 'WAIT' && (
+              <button
+                onClick={() => onLogTrade({
+                  symbol,
+                  direction: verdict.action as 'BUY' | 'SELL',
+                  entryPrice: parseFloat(verdict.entry) || undefined,
+                  stopLoss:   parseFloat(verdict.sl)    || undefined,
+                  tp1:        parseFloat(verdict.tp1)   || undefined,
+                  tp2:        parseFloat(verdict.tp2)   || undefined,
+                  agentVerdict: results['apex_verdict']?.output ?? '',
+                  agentConviction: verdict.conviction,
+                  session: getSessionInfo().label,
+                })}
+                className="w-full mt-3 py-2.5 bg-black/30 border border-current/30 rounded-xl text-xs font-mono font-bold hover:bg-black/50 transition-colors"
+              >
+                📓 LOG THIS TRADE IN JOURNAL
+              </button>
+            )}
           </div>
         )}
 

@@ -12,11 +12,15 @@ import { MultiAgentPanel } from './components/MultiAgentPanel';
 import { PriceAlertPanel } from './components/PriceAlertPanel';
 import { ChartView } from './components/ChartView';
 import { AutoAnalysis } from './components/AutoAnalysis';
+import { TradeJournal } from './components/TradeJournal';
 import { priceAlertService } from './services/priceAlertService';
+import { tradeJournalService } from './services/tradeJournalService';
+import { TradeEntry } from './types';
 
 const App = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'auto' | 'chat' | 'admin' | 'agents' | 'alerts' | 'chart'>('auto');
+  const [view, setView] = useState<'auto' | 'chat' | 'admin' | 'agents' | 'alerts' | 'chart' | 'journal'>('auto');
+  const [journalPrefill, setJournalPrefill] = useState<Partial<TradeEntry> | undefined>();
   const [alertCount, setAlertCount] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -61,6 +65,13 @@ const App = () => {
   const handleAlertAutoLaunch = useCallback((symbol: string, alertLabel: string, price: number) => {
     setView('agents');
     addNotification('info', '🤖 Agent Pipeline Auto-Launched', `${alertLabel} alert on ${symbol} triggered 60-agent analysis at ${price}`);
+  }, [addNotification]);
+
+  // AutoAnalysis → Journal pre-fill
+  const handleLogTrade = useCallback((prefill: Partial<TradeEntry>) => {
+    setJournalPrefill(prefill);
+    setView('journal');
+    addNotification('success', '📓 Trade Pre-filled', 'Agent verdict loaded into journal. Review and log.');
   }, [addNotification]);
 
   // Chart → Agents: switch to agents view with pre-filled context
@@ -330,7 +341,18 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
                 {view === 'agents' ? 'Exit Agent System' : '60-Agent Analysis'}
               </button>
               <button
-                onClick={() => setView(view === 'alerts' ? 'chat' : 'alerts')}
+                onClick={() => setView('journal')}
+                className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
+                  view === 'journal'
+                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                }`}
+              >
+                <span className="text-base leading-none">📓</span>
+                Trade Journal
+              </button>
+              <button
+                onClick={() => setView(view === 'alerts' ? 'auto' : 'alerts')}
                 className={`w-full text-left px-3 py-2 rounded text-sm transition-colors flex items-center gap-2 ${
                   view === 'alerts'
                     ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
@@ -436,13 +458,15 @@ Apex Intelligence is ready for complex market reasoning. Upload data or ask a qu
 
         {/* View Switcher */}
         {view === 'auto' ? (
-          <AutoAnalysis onNotification={addNotification} />
+          <AutoAnalysis onNotification={addNotification} onLogTrade={handleLogTrade} />
         ) : view === 'admin' ? (
           <AdminDashboard currentUser={user} onClose={() => setView('auto')} />
         ) : view === 'agents' ? (
           <MultiAgentPanel onNotification={addNotification} />
         ) : view === 'alerts' ? (
           <PriceAlertPanel onNotification={addNotification} onAutoLaunchAgents={handleAlertAutoLaunch} />
+        ) : view === 'journal' ? (
+          <TradeJournal onNotification={addNotification} prefill={journalPrefill} />
         ) : view === 'chart' ? (
           <ChartView
             initialSymbol={currentSymbol.includes('USDT') ? currentSymbol : 'XAUUSD'}

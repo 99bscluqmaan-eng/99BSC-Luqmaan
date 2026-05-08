@@ -128,3 +128,45 @@ export interface LivePrice {
   source: 'binance' | 'forex' | 'gold' | 'manual';
   updatedAt: Date;
 }
+
+export type TradeOutcome = 'win' | 'loss' | 'breakeven' | 'running';
+export type TradeDirection = 'BUY' | 'SELL';
+
+export interface TradeEntry {
+  id: string;
+  symbol: string;
+  direction: TradeDirection;
+  entryPrice: number;
+  stopLoss: number;
+  tp1: number;
+  tp2?: number;
+  lotSize?: number;
+  riskPercent?: number;
+  rrRatio?: number;
+  outcome: TradeOutcome;
+  pnlPips?: number;
+  pnlPercent?: number;
+  agentVerdict?: string;       // raw apex_verdict output
+  agentConviction?: string;    // e.g. "8/10"
+  crtPhase?: string;           // C1/C2/C3 stage at entry
+  session?: string;            // London/NY/Asian
+  notes?: string;
+  tags?: string[];
+  openedAt: Date;
+  closedAt?: Date;
+}
+
+export interface JournalStats {
+  totalTrades: number;
+  wins: number;
+  losses: number;
+  breakevens: number;
+  winRate: number;
+  avgRR: number;
+  totalPnlPips: number;
+  totalPnlPercent: number;
+  bestTrade?: TradeEntry;
+  worstTrade?: TradeEntry;
+  currentStreak: number;
+  streakType: 'win' | 'loss' | 'none';
+}
