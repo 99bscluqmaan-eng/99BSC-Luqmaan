@@ -6,7 +6,7 @@ import {
 import { ALL_AGENTS, AGENTS_BY_TIER, CRT_KNOWLEDGE_AGENT_IDS, PSYCH_KNOWLEDGE_AGENT_IDS, FOREX_KNOWLEDGE_AGENT_IDS } from '../agents/agentDefinitions';
 import { CRT_MASTER_KNOWLEDGE, FOREX_MASTER_KNOWLEDGE, PSYCHOLOGY_MASTER_KNOWLEDGE, VIDEO_KNOWLEDGE_EXTRACTION_PROMPT } from '../agents/crtMasterKnowledge';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_API_KEY });
 
 const KNOWLEDGE_DB_KEY  = 'apex_agent_knowledge';
 const VIDEO_DB_KEY      = 'apex_video_knowledge';
